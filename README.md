@@ -75,9 +75,35 @@ Verify raw archive files against a day's raw cell (wire-to-row chain):
 python3 qalypto_verify.py raw --dir ./raw/binance/2026-07-07 --root <hex>
 ```
 
+Verify the completeness of a day's trades (algo_version 5, days from
+2026-11-27) and print, per exchange, the trades of the exchange's own public
+archive against the trades held:
+
+```
+python3 qalypto_verify.py completeness --rows trade_completeness-2026-11-27.tsv --registry 2026-11-27-r1.json
+```
+
 Exit codes: `0` proof valid, `1` mismatch, `2` usage or input error.
 
-## The algorithm (algo_version 1)
+## Versions
+
+Each registry entry states its `algo_version`. A day keeps its version in
+all of its revisions; the verifier refuses a day whose cells do not match
+its version exactly.
+
+| algo_version | Days from | Adds (venue `qalypto` unless named) |
+|---|---|---|
+| 1 | first seal | market cells (venue x channel) and raw-archive cells |
+| 2 | 2026-11-11 | `alert_emission`, `alert_delivery` (the alert chain's evidence; `cell --distinct`) |
+| 3 | 2026-11-12 | the on-chain record: `btc`/`eth`/`tron` `chain_block`, `btc` `chain_btc_flow`, `eth`/`tron` `chain_transfer`, `chain_attribution`, `chain_label_sighting` |
+| 4 | 2026-11-21 | `lagebild_evidence` (`cell --distinct`), `lagebild_event`, `lagebild_story` |
+| 5 | 2026-11-27 | `trade_completeness`: per exchange and symbol the trades of the exchange's own public daily archive (Binance, Bybit) against ours, taken in later and still missing; `not_provable` where no archive comparison exists (OKX, Bitget), `pending_archive` until the archive of the day was compared |
+
+A number the completeness cell does not know is `\N`, never `0`. Each
+`archive` row names the archive file's SHA-256, so you can download the
+exchange's own file and count its trades yourself.
+
+## The algorithm (algo_version 1, unchanged in 2 to 5)
 
 Everything below is deliberately simple enough to reimplement from this
 description alone.
